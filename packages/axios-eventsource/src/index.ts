@@ -88,6 +88,7 @@ function getResponseUrl(response: AxiosResponse): string | undefined {
 }
 
 function isEventStreamResponse(response: AxiosResponse): boolean {
+  // oxlint-disable-next-line typescript/no-unnecessary-condition -- custom adapters and interceptors may omit headers
   const ct = response.headers?.['content-type'];
   if (typeof ct !== 'string') return false;
   const base = ct.split(';')[0]?.trim().toLowerCase() ?? '';
@@ -97,6 +98,7 @@ function isEventStreamResponse(response: AxiosResponse): boolean {
 function isSchemaAddEventListenerOptions(
   options: boolean | AddEventListenerOptions | undefined,
 ): options is SchemaAddEventListenerOptions<unknown> & AddEventListenerOptions {
+  // oxlint-disable-next-line typescript/no-unnecessary-condition -- JavaScript callers can pass null
   return typeof options === 'object' && options !== null && 'schema' in options;
 }
 
@@ -160,6 +162,11 @@ export class AxiosEventSource extends EventTarget {
 
   set onerror(value: ((event: SseErrorEventPayload) => void) | null) {
     this._onerror = value;
+  }
+
+  // A method call, so TypeScript does not narrow `aborted` across awaits: close() can run at any time.
+  private _isClosed(): boolean {
+    return this._abortController.signal.aborted;
   }
 
   close(): void {
@@ -279,7 +286,7 @@ export class AxiosEventSource extends EventTarget {
       let reconnectDelay = baseReconnectDelay;
       let retryCount = 0;
 
-      while (!this._abortController.signal.aborted) {
+      while (!this._isClosed()) {
         try {
           const authHeaders = await resolveAuthHeaders(options);
           const response = await this._client.request({
@@ -305,6 +312,7 @@ export class AxiosEventSource extends EventTarget {
 
           if (rejectNonEventStream && !isEventStreamResponse(response)) {
             throw new Error(
+              // oxlint-disable-next-line typescript/no-unnecessary-condition -- custom adapters and interceptors may omit headers
               `Expected Content-Type text/event-stream, got ${String(response.headers?.['content-type'] ?? 'unknown')}`,
             );
           }
@@ -333,7 +341,7 @@ export class AxiosEventSource extends EventTarget {
             },
             encoding,
           )) {
-            if (this._abortController.signal.aborted) {
+            if (this._isClosed()) {
               return;
             }
 
@@ -351,7 +359,7 @@ export class AxiosEventSource extends EventTarget {
             this.dispatchEvent(messageEvent);
           }
         } catch (error) {
-          if (this._abortController.signal.aborted) {
+          if (this._isClosed()) {
             return;
           }
 
@@ -361,7 +369,7 @@ export class AxiosEventSource extends EventTarget {
           this._onerror?.(errorEvent as SseErrorEventPayload);
         }
 
-        if (this._abortController.signal.aborted) {
+        if (this._isClosed()) {
           return;
         }
 

@@ -27,7 +27,7 @@ function streamFromSsePayload(payload: string): ReadableStream<Uint8Array> {
 function makeRequestMock(result: () => Promise<{ status: number; data: unknown; headers?: Record<string, string> }>) {
   return vi.fn(async (_config: unknown) => {
     const res = await result();
-    if (res.status === 200 && res.data != null) {
+    if (res.status === 200 && res.data !== null && res.data !== undefined) {
       return {
         ...res,
         headers: { ...res.headers, 'content-type': 'text/event-stream' },
@@ -294,9 +294,9 @@ describe('axiosEventSource', () => {
 
     expect(errorEvents).toHaveLength(1);
     const firstError = errorEvents[0];
-    expect(firstError?.type).toBe('error');
-    expect(firstError?.error).toBeInstanceOf(Error);
-    expect((firstError!.error as Error).message).toContain('503');
+    expect(firstError.type).toBe('error');
+    expect(firstError.error).toBeInstanceOf(Error);
+    expect((firstError.error as Error).message).toContain('503');
   });
 
   it("onerror receives SseErrorEvent with type 'error' and error field", async () => {
@@ -369,12 +369,12 @@ describe('axiosEventSource', () => {
 
     expect(received).toHaveLength(1);
     const event = received[0];
-    expect(event?.type).toBe('message');
-    expect(event?.data).toBe('hello');
-    expect(event?.lastEventId).toBe('7');
-    expect(event?.origin).toBe('http://example.com');
-    expect(event?.source).toBeNull();
-    expect(Array.from(event?.ports ?? [])).toEqual([]);
+    expect(event.type).toBe('message');
+    expect(event.data).toBe('hello');
+    expect(event.lastEventId).toBe('7');
+    expect(event.origin).toBe('http://example.com');
+    expect(event.source).toBeNull();
+    expect(Array.from(event.ports)).toEqual([]);
   });
 
   it('onmessage lastEventId is empty string when no id field is sent', async () => {
@@ -919,7 +919,7 @@ describe('axiosEventSource', () => {
     await new Promise((resolve) => setTimeout(resolve, 30));
     source.close();
     expect(errorEvents).toHaveLength(1);
-    expect((errorEvents[0]!.error as Error).message).toContain('Content-Type');
+    expect((errorEvents[0].error as Error).message).toContain('Content-Type');
   });
 
   it('stops reconnecting after maxRetries failures', async () => {

@@ -88,7 +88,6 @@ function IndexPage() {
   const applyAuth = (client: ReturnType<typeof axios.create>) => {
     if (auth === 'bearer') {
       client.interceptors.request.use((config) => {
-        config.headers = config.headers ?? {};
         config.headers.Authorization = 'Bearer demo-token';
         return config;
       });
@@ -97,7 +96,6 @@ function IndexPage() {
     if (auth === 'basic') {
       const token = btoa('demo:secret');
       client.interceptors.request.use((config) => {
-        config.headers = config.headers ?? {};
         config.headers.Authorization = `Basic ${token}`;
         return config;
       });
@@ -286,9 +284,9 @@ function IndexPage() {
               >
                 {sourceInfo[s]?.url ?? '—'}
               </td>
-              <td style={{ padding: '6px 10px' }}>{sourceInfo[s] ? String(sourceInfo[s]?.withCredentials) : '—'}</td>
+              <td style={{ padding: '6px 10px' }}>{sourceInfo[s] ? String(sourceInfo[s].withCredentials) : '—'}</td>
               <td style={{ padding: '6px 10px', fontFamily: 'monospace' }}>
-                {sourceInfo[s]?.lastEventId !== undefined ? `"${sourceInfo[s]?.lastEventId}"` : '—'}
+                {sourceInfo[s]?.lastEventId !== undefined ? `"${sourceInfo[s].lastEventId}"` : '—'}
               </td>
             </tr>
           ))}
