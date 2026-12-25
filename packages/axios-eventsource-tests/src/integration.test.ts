@@ -173,7 +173,6 @@ describe('axios-eventsource integration', () => {
 
     const client = axios.create();
     client.interceptors.request.use((config) => {
-      config.headers = config.headers ?? {};
       config.headers.Authorization = 'Bearer valid-token';
       return config;
     });
@@ -253,7 +252,6 @@ describe('axios-eventsource integration', () => {
 
     const client = axios.create();
     client.interceptors.request.use((config) => {
-      config.headers = config.headers ?? {};
       config.headers.Authorization = 'Bearer valid-token';
       return config;
     });
