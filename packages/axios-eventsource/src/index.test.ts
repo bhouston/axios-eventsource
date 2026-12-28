@@ -153,21 +153,28 @@ describe('axiosEventSource', () => {
     expect(received).toContain('hello');
   });
 
-  it('sends basic auth header', async () => {
+  it.each([
+    ['demo', 'secret'],
+    ['test', '123£'],
+    ['démo', '⚡'],
+  ])('sends UTF-8 basic auth for %s', async (username, password) => {
     const requestMock = makeRequestMock(async () => ({
       status: 200,
       data: streamFromSsePayload('data: ok\n\n'),
     }));
     const client = { get: vi.fn(), request: requestMock } as unknown as AxiosInstance;
     const source = axiosEventSource(client, '/sse', {
-      auth: { type: 'basic', username: 'demo', password: 'secret' },
+      auth: { type: 'basic', username, password },
+      reconnect: { maxRetries: 1 },
     });
 
     await new Promise((resolve) => setTimeout(resolve, 10));
     source.close();
 
     const config = requestMock.mock.calls[0]?.[0] as { headers?: { Authorization?: string } } | undefined;
-    expect(config?.headers?.Authorization).toBe(`Basic ${btoa('demo:secret')}`);
+    expect(config?.headers?.Authorization).toBe(
+      `Basic ${Buffer.from(`${username}:${password}`, 'utf8').toString('base64')}`,
+    );
   });
 
   it('uses Buffer.from for base64 when btoa is unavailable', async () => {
@@ -179,14 +186,14 @@ describe('axiosEventSource', () => {
       }));
       const client = { get: vi.fn(), request: requestMock } as unknown as AxiosInstance;
       const source = axiosEventSource(client, '/sse', {
-        auth: { type: 'basic', username: 'user', password: 'pass' },
+        auth: { type: 'basic', username: 'démo', password: '⚡' },
       });
 
       await new Promise((resolve) => setTimeout(resolve, 10));
       source.close();
 
       const config = requestMock.mock.calls[0]?.[0] as { headers?: { Authorization?: string } } | undefined;
-      const expected = Buffer.from('user:pass').toString('base64');
+      const expected = Buffer.from('démo:⚡', 'utf8').toString('base64');
       expect(config?.headers?.Authorization).toBe(`Basic ${expected}`);
     } finally {
       vi.unstubAllGlobals();

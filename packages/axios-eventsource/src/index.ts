@@ -47,9 +47,14 @@ function isAxiosInstance(value: unknown): value is AxiosInstance {
 
 function toBase64(value: string): string {
   if (typeof btoa === 'function') {
-    return btoa(value);
+    // btoa expects bytes. Encode the same UTF-8 sequence as Buffer.from below.
+    let bytes = '';
+    for (const byte of new TextEncoder().encode(value)) {
+      bytes += String.fromCharCode(byte);
+    }
+    return btoa(bytes);
   }
-  return Buffer.from(value).toString('base64');
+  return Buffer.from(value, 'utf8').toString('base64');
 }
 
 async function resolveAuthHeaders(options?: AxiosEventSourceOptions): Promise<RawAxiosRequestHeaders> {
