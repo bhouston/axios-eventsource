@@ -1,3 +1,4 @@
+import { getEventListeners } from 'node:events';
 import { describe, expect, it } from 'vitest';
 import {
   DEFAULT_RECONNECT_INITIAL_DELAY_MS,
@@ -37,6 +38,14 @@ describe('reconnect', () => {
 });
 
 describe('sleepWithAbort', () => {
+  it('releases the abort listener after every completed wait', async () => {
+    const { signal } = new AbortController();
+    for (let i = 0; i < 3; i++) {
+      await sleepWithAbort(1, signal);
+      expect(getEventListeners(signal, 'abort')).toHaveLength(0);
+    }
+  });
+
   it('resolves immediately when signal is already aborted', async () => {
     const controller = new AbortController();
     controller.abort();

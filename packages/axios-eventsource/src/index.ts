@@ -340,6 +340,7 @@ export class AxiosEventSource extends EventTarget {
               },
             },
             encoding,
+            lastEventId,
           )) {
             if (this._isClosed()) {
               return;
