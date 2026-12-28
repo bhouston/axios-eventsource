@@ -16,6 +16,13 @@ describe('reconnect', () => {
     });
   });
 
+  it('caps the default initial delay at the configured maximum', () => {
+    expect(getReconnectConfig({ maxDelayMs: 100 })).toEqual({
+      initialDelayMs: 100,
+      maxDelayMs: 100,
+    });
+  });
+
   it('clamps max delay so it cannot be below initial delay', () => {
     expect(getReconnectConfig({ initialDelayMs: 200, maxDelayMs: 50 })).toEqual({
       initialDelayMs: 200,

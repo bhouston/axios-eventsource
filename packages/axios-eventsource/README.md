@@ -104,6 +104,8 @@ If an event has no `id:` field it inherits the most recently seen id. `lastEvent
 
 ### Server-Driven Reconnect Delay (`retry:`)
 
+The initial delay defaults to 1 second or the configured `maxDelayMs`, whichever is shorter. For example, `reconnect: { maxDelayMs: 100 }` starts at 100 ms and stays capped at 100 ms. If you explicitly set `initialDelayMs` above `maxDelayMs`, the initial delay takes precedence and raises the effective maximum.
+
 A `retry:` frame from the server replaces the client's base delay (`initialDelayMs`), capped at the effective `maxDelayMs`:
 
 ```text

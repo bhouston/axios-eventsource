@@ -24,10 +24,14 @@ type ReconnectDelays = { readonly initialDelayMs: number; readonly maxDelayMs: n
 /**
  * @ensures result.initialDelayMs >= 0 && result.initialDelayMs <= result.maxDelayMs
  * @ensures result.maxDelayMs <= MAX_TIMER_MS
+ * @ensures initial !== undefined || result.initialDelayMs === Math.min(DEFAULT_RECONNECT_INITIAL_DELAY_MS, result.maxDelayMs)
+ * @ensures initial !== undefined || maximum === undefined || !(maximum >= 0 && maximum <= MAX_TIMER_MS) || result.maxDelayMs === maximum
+ * @ensures initial === undefined || !(initial >= 0 && initial <= MAX_TIMER_MS) || result.initialDelayMs === initial
  */
 function reconnectDelays(initial: number | undefined, maximum: number | undefined): ReconnectDelays {
-  const initialDelayMs = timerDelay(initial, DEFAULT_RECONNECT_INITIAL_DELAY_MS);
-  const maxDelayMs = Math.max(initialDelayMs, timerDelay(maximum, DEFAULT_RECONNECT_MAX_DELAY_MS));
+  const requestedMax = timerDelay(maximum, DEFAULT_RECONNECT_MAX_DELAY_MS);
+  const initialDelayMs = timerDelay(initial, Math.min(DEFAULT_RECONNECT_INITIAL_DELAY_MS, requestedMax));
+  const maxDelayMs = Math.max(initialDelayMs, requestedMax);
   return { initialDelayMs, maxDelayMs };
 }
 
