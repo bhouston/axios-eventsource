@@ -194,6 +194,8 @@ const stream = axiosEventSource(client, 'https://api.example.com/sse');
 
 ### Use Built-In Auth Strategies
 
+Basic auth encodes `username:password` as UTF-8 before Base64 in both browsers and Node.js. For non-ASCII credentials, use a server that accepts [UTF-8 Basic authentication](https://www.rfc-editor.org/rfc/rfc7617.html#section-2.1).
+
 ```ts
 import { axiosEventSource } from 'axios-eventsource';
 
