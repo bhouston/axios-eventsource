@@ -19,16 +19,26 @@ function timerDelay(ms: number | undefined, fallback: number): number {
   return Math.min(MAX_TIMER_MS, Math.max(0, ms));
 }
 
+type ReconnectDelays = { readonly initialDelayMs: number; readonly maxDelayMs: number };
+
+/**
+ * @ensures result.initialDelayMs >= 0 && result.initialDelayMs <= result.maxDelayMs
+ * @ensures result.maxDelayMs <= MAX_TIMER_MS
+ */
+function reconnectDelays(initial: number | undefined, maximum: number | undefined): ReconnectDelays {
+  const initialDelayMs = timerDelay(initial, DEFAULT_RECONNECT_INITIAL_DELAY_MS);
+  const maxDelayMs = Math.max(initialDelayMs, timerDelay(maximum, DEFAULT_RECONNECT_MAX_DELAY_MS));
+  return { initialDelayMs, maxDelayMs };
+}
+
 export function getReconnectConfig(options?: ReconnectOptions): Required<
   Pick<ReconnectOptions, 'initialDelayMs' | 'maxDelayMs'>
 > & {
   maxRetries?: number;
 } {
-  const initialDelayMs = timerDelay(options?.initialDelayMs, DEFAULT_RECONNECT_INITIAL_DELAY_MS);
-  const maxDelayMs = Math.max(initialDelayMs, timerDelay(options?.maxDelayMs, DEFAULT_RECONNECT_MAX_DELAY_MS));
+  const delays = reconnectDelays(options?.initialDelayMs, options?.maxDelayMs);
   const maxRetries = options?.maxRetries;
-
-  return { initialDelayMs, maxDelayMs, ...(maxRetries !== undefined && { maxRetries }) };
+  return maxRetries === undefined ? delays : { ...delays, maxRetries };
 }
 
 /**
