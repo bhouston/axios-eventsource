@@ -15,7 +15,6 @@ export async function* parseSseStream(
   callbacks?: ParseSseStreamCallbacks,
   encoding?: string,
 ): AsyncGenerator<ParsedSseEvent> {
-  const reader = stream.getReader();
   const decoder = new TextDecoder(encoding ?? 'utf-8');
   const queue: ParsedSseEvent[] = [];
   // lastEventId accumulates across events per the SSE spec: if no id: is present
@@ -42,6 +41,7 @@ export async function* parseSseStream(
     },
   });
 
+  const reader = stream.getReader();
   try {
     while (true) {
       const { done, value } = await reader.read();
