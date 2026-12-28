@@ -335,8 +335,8 @@ export class AxiosEventSource extends EventTarget {
             response.data as ReadableStream<Uint8Array>,
             {
               onRetry: (ms) => {
-                baseReconnectDelay = ms;
-                reconnectDelay = ms;
+                baseReconnectDelay = Math.min(ms, reconnect.maxDelayMs);
+                reconnectDelay = baseReconnectDelay;
               },
             },
             encoding,
