@@ -428,6 +428,28 @@ describe('axiosEventSource', () => {
     expect(receivedIds[1]).toBe('42');
   });
 
+  it('inherits the last id across streams until an explicit empty id resets it', async () => {
+    vi.useFakeTimers();
+    const payloads = ['id: 42\ndata: first\n\n', 'data: second\n\n', 'id:\ndata: reset\n\n'];
+    const request = makeRequestMock(async () => ({
+      status: 200,
+      data: streamFromSsePayload(payloads.shift() ?? 'data: after reset\n\n'),
+    }));
+    const client = { get: vi.fn(), request } as unknown as AxiosInstance;
+    const source = axiosEventSource(client, '/sse', { reconnect: { initialDelayMs: 10 } });
+    const ids: string[] = [];
+    source.onmessage = (event) => ids.push(event.lastEventId);
+    try {
+      await vi.advanceTimersByTimeAsync(30);
+      expect(ids).toEqual(['42', '42', '', '']);
+      expect(request.mock.calls[2]?.[0]).toMatchObject({ headers: { 'Last-Event-ID': '42' } });
+      expect(request.mock.calls[3]?.[0]).not.toHaveProperty(['headers', 'Last-Event-ID']);
+    } finally {
+      source.close();
+      vi.useRealTimers();
+    }
+  });
+
   it('does not send Last-Event-ID header on first connection', async () => {
     const requestMock = makeRequestMock(async () => ({
       status: 200,

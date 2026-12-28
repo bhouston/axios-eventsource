@@ -31,14 +31,12 @@ export async function sleepWithAbort(ms: number, signal: AbortSignal): Promise<v
   }
 
   await new Promise<void>((resolve) => {
-    const timeout = setTimeout(resolve, ms);
-    signal.addEventListener(
-      'abort',
-      () => {
-        clearTimeout(timeout);
-        resolve();
-      },
-      { once: true },
-    );
+    function finish() {
+      clearTimeout(timeout);
+      signal.removeEventListener('abort', finish);
+      resolve();
+    }
+    const timeout = setTimeout(finish, ms);
+    signal.addEventListener('abort', finish, { once: true });
   });
 }

@@ -14,12 +14,13 @@ export async function* parseSseStream(
   stream: ReadableStream<Uint8Array>,
   callbacks?: ParseSseStreamCallbacks,
   encoding?: string,
+  initialLastEventId = '',
 ): AsyncGenerator<ParsedSseEvent> {
   const decoder = new TextDecoder(encoding ?? 'utf-8');
   const queue: ParsedSseEvent[] = [];
   // lastEventId accumulates across events per the SSE spec: if no id: is present
   // in an event block, the event inherits the most recently seen id.
-  let accumulatedLastEventId = '';
+  let accumulatedLastEventId = initialLastEventId;
   const parser = createParser({
     onEvent(event: EventSourceMessage) {
       if (event.id !== undefined) {
