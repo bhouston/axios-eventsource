@@ -23,6 +23,17 @@ describe('reconnect', () => {
     });
   });
 
+  it('keeps exponential backoff when a configured delay is NaN', () => {
+    const config = getReconnectConfig({ initialDelayMs: NaN, maxDelayMs: NaN });
+    expect(config.initialDelayMs).toBe(1000);
+    expect(getNextDelay(config.initialDelayMs, config.maxDelayMs)).toBe(2000);
+  });
+
+  it.each([Infinity, 2 ** 31])('limits %s to the longest safe timer delay', (delay) => {
+    expect(getReconnectConfig({ initialDelayMs: delay }).initialDelayMs).toBe(2147483647);
+    expect(getReconnectConfig({ maxDelayMs: delay }).maxDelayMs).toBe(2147483647);
+  });
+
   it('passes through maxRetries when provided', () => {
     expect(getReconnectConfig({ maxRetries: 5 })).toMatchObject({ maxRetries: 5 });
     expect(getReconnectConfig({ initialDelayMs: 100, maxRetries: 3 })).toMatchObject({

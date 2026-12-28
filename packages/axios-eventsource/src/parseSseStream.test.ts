@@ -25,6 +25,12 @@ function streamFromChunks(chunks: string[]): ReadableStream<Uint8Array> {
 }
 
 describe('parseSseStream', () => {
+  it('leaves the stream available if the encoding is invalid', async () => {
+    const stream = streamFromLines(['data: hello', '', '']);
+    await expect(parseSseStream(stream, undefined, 'invalid-encoding').next()).rejects.toThrow(RangeError);
+    expect(stream.locked).toBe(false);
+  });
+
   it('parses default message events', async () => {
     const stream = streamFromLines(['data: {"ok":true}', '', '']);
     const events = [];

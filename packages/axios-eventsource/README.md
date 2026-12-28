@@ -249,6 +249,8 @@ Returns an `AxiosEventSourceLike` object (extends `EventTarget`):
 | `onopen`               | `(event) => void`                                                                                                        |
 | `onerror`              | `(event) => void`                                                                                                        |
 
+Reconnect delays are clamped to the timer range of 0 to 2,147,483,647 ms. A `NaN` delay uses the corresponding default.
+
 `maxRetries` counts consecutive failures. When it is reached the stream is closed and `readyState` becomes `CLOSED`.
 
 ## Differences From Native `EventSource`
