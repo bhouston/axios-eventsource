@@ -10,6 +10,19 @@ export type ParseSseStreamCallbacks = {
   onRetry?: (delayMs: number) => void;
 };
 
+/**
+ * @ensures result.data === event.data
+ * @ensures result.type === (event.event === undefined ? 'message' : event.event)
+ * @ensures result.lastEventId === (event.id === undefined ? previousId : event.id)
+ */
+function toParsedEvent(event: EventSourceMessage, previousId: string): ParsedSseEvent {
+  return {
+    type: event.event ?? 'message',
+    data: event.data,
+    lastEventId: event.id ?? previousId,
+  };
+}
+
 export async function* parseSseStream(
   stream: ReadableStream<Uint8Array>,
   callbacks?: ParseSseStreamCallbacks,
@@ -23,16 +36,9 @@ export async function* parseSseStream(
   let accumulatedLastEventId = initialLastEventId;
   const parser = createParser({
     onEvent(event: EventSourceMessage) {
-      if (event.id !== undefined) {
-        accumulatedLastEventId = event.id;
-      }
-      // Default to "message" only when event field is absent (undefined). Empty string is passed through.
-      const type = event.event ?? 'message';
-      queue.push({
-        type,
-        data: event.data,
-        lastEventId: accumulatedLastEventId,
-      });
+      const parsed = toParsedEvent(event, accumulatedLastEventId);
+      accumulatedLastEventId = parsed.lastEventId;
+      queue.push(parsed);
     },
     onRetry(interval) {
       callbacks?.onRetry?.(interval);
