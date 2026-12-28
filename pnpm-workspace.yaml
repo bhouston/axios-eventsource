@@ -8,6 +8,8 @@ allowBuilds:
 linkWorkspacePackages: true
 
 minimumReleaseAgeExclude:
+  - '@rattlescript/cli@0.0.16'
+  - '@rattlescript/core@0.0.16'
   - fastify-file-router
 
 overrides:
