@@ -15,6 +15,12 @@ export function getReconnectConfig(options?: ReconnectOptions): Required<
   return { initialDelayMs, maxDelayMs, ...(maxRetries !== undefined && { maxRetries }) };
 }
 
+/**
+ * @requires currentDelayMs >= 0 && currentDelayMs <= maxDelayMs
+ * @ensures result >= currentDelayMs && result <= maxDelayMs
+ * @ensures result <= currentDelayMs * 2
+ * @ensures result === maxDelayMs || result === currentDelayMs * 2
+ */
 export function getNextDelay(currentDelayMs: number, maxDelayMs: number): number {
   return Math.min(currentDelayMs * 2, maxDelayMs);
 }
