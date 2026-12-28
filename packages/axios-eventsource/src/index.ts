@@ -87,12 +87,29 @@ function getResponseUrl(response: AxiosResponse): string | undefined {
   return undefined;
 }
 
+/**
+ * @ensures ct !== 'text/event-stream' || result
+ * @ensures !ct.startsWith('text/event-stream;') || result
+ * @ensures ct !== 'application/json' || !result
+ */
+function isEventStreamContentType(ct: string): boolean {
+  const base = ct.split(';')[0]?.trim().toLowerCase() ?? '';
+  return base === 'text/event-stream';
+}
+
 function isEventStreamResponse(response: AxiosResponse): boolean {
   // oxlint-disable-next-line typescript/no-unnecessary-condition -- custom adapters and interceptors may omit headers
   const ct = response.headers?.['content-type'];
   if (typeof ct !== 'string') return false;
-  const base = ct.split(';')[0]?.trim().toLowerCase() ?? '';
-  return base === 'text/event-stream';
+  return isEventStreamContentType(ct);
+}
+
+/**
+ * @ensures maxRetries !== undefined || !result
+ * @ensures maxRetries === undefined || result === (failures >= maxRetries)
+ */
+function retryLimitReached(failures: number, maxRetries: number | undefined): boolean {
+  return maxRetries !== undefined && failures >= maxRetries;
 }
 
 function isSchemaAddEventListenerOptions(
@@ -374,8 +391,7 @@ export class AxiosEventSource extends EventTarget {
           return;
         }
 
-        const maxRetries = reconnect.maxRetries;
-        if (maxRetries !== undefined && retryCount >= maxRetries) {
+        if (retryLimitReached(retryCount, reconnect.maxRetries)) {
           this.close();
           return;
         }

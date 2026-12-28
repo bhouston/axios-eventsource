@@ -11,7 +11,7 @@ export type AuthStrategy =
 export type ReconnectOptions = {
   initialDelayMs?: number;
   maxDelayMs?: number;
-  /** Maximum number of reconnect attempts after a failure. Omit for unlimited. */
+  /** Consecutive failures before closing the stream. Omit for unlimited. */
   maxRetries?: number;
 };
 
