@@ -93,6 +93,7 @@ function getResponseUrl(response: AxiosResponse): string | undefined {
 }
 
 /**
+ * @ensures !result || ct.length >= 'text/event-stream'.length
  * @ensures ct !== 'text/event-stream' || result
  * @ensures !ct.startsWith('text/event-stream;') || result
  * @ensures ct !== 'application/json' || !result
