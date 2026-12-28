@@ -808,6 +808,32 @@ describe('axiosEventSource', () => {
     await new Promise((resolve) => setTimeout(resolve, 10));
   });
 
+  it('caps the server retry delay on the next reconnect and after a successful reconnect', async () => {
+    vi.useFakeTimers();
+    let first = true;
+    const request = vi.fn(async () => ({
+      status: 200,
+      headers: { 'content-type': 'text/event-stream' },
+      data: streamFromSsePayload(first ? 'retry: 5000\n\n' : 'data: ok\n\n'),
+    }));
+    const client = { get: vi.fn(), request } as unknown as AxiosInstance;
+    const source = axiosEventSource(client, '/sse', {
+      reconnect: { initialDelayMs: 10, maxDelayMs: 100 },
+    });
+    try {
+      await vi.advanceTimersByTimeAsync(99);
+      first = false;
+      expect(request).toHaveBeenCalledTimes(1);
+      await vi.advanceTimersByTimeAsync(1);
+      expect(request).toHaveBeenCalledTimes(2);
+      await vi.advanceTimersByTimeAsync(100);
+      expect(request).toHaveBeenCalledTimes(3);
+    } finally {
+      source.close();
+      vi.useRealTimers();
+    }
+  });
+
   it('applies server retry: interval as the reconnect delay', async () => {
     let callCount = 0;
     const requestMock = vi.fn((_config: unknown) => {

@@ -103,7 +103,7 @@ If an event has no `id:` field it inherits the most recently seen id. `lastEvent
 
 ### Server-Driven Reconnect Delay (`retry:`)
 
-A `retry:` frame from the server replaces the client's base delay (`initialDelayMs`):
+A `retry:` frame from the server replaces the client's base delay (`initialDelayMs`), capped at the effective `maxDelayMs`:
 
 ```text
 retry: 5000
