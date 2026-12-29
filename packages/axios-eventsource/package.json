@@ -33,7 +33,7 @@
     "test": "vitest run"
   },
   "dependencies": {
-    "eventsource-parser": "^3.0.6"
+    "eventsource-parser": "^3.1.2"
   },
   "devDependencies": {
     "axios": "^1.23.0",

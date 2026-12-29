@@ -97,6 +97,18 @@ describe('parseSseStream', () => {
     expect(typeof events[0]?.lastEventId).toBe('string');
   });
 
+  it('ignores an ID containing a null character without losing a valid ID or reset', async () => {
+    const stream = streamFromChunks([
+      'id: 7\nid: bad',
+      '\0id\ndata: first\n\ndata: second\n\nid:\nid: bad\0id\ndata: reset\n\n',
+    ]);
+    const ids = [];
+    for await (const event of parseSseStream(stream, {}, undefined, '42')) {
+      ids.push(event.lastEventId);
+    }
+    expect(ids).toEqual(['7', '7', '']);
+  });
+
   it('accumulates lastEventId across multiple events', async () => {
     const stream = streamFromLines(['id: 1', 'data: first', '', 'data: second', '', 'id: 3', 'data: third', '', '']);
     const events = [];
