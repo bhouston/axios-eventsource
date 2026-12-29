@@ -35,14 +35,20 @@ function reconnectDelays(initial: number | undefined, maximum: number | undefine
   return { initialDelayMs, maxDelayMs };
 }
 
-export function getReconnectConfig(options?: ReconnectOptions): Required<
-  Pick<ReconnectOptions, 'initialDelayMs' | 'maxDelayMs'>
-> & {
-  maxRetries?: number;
+/**
+ * @ensures result.initialDelayMs >= 0 && result.initialDelayMs <= result.maxDelayMs
+ * @ensures result.maxDelayMs <= MAX_TIMER_MS
+ * @ensures options === undefined || options.maxRetries === undefined || Object.is(result.maxRetries, options.maxRetries)
+ */
+export function getReconnectConfig(options?: ReconnectOptions): {
+  readonly initialDelayMs: number;
+  readonly maxDelayMs: number;
+  readonly maxRetries?: number;
 } {
-  const delays = reconnectDelays(options?.initialDelayMs, options?.maxDelayMs);
+  const { initialDelayMs, maxDelayMs } = reconnectDelays(options?.initialDelayMs, options?.maxDelayMs);
   const maxRetries = options?.maxRetries;
-  return maxRetries === undefined ? delays : { ...delays, maxRetries };
+  if (maxRetries === undefined) return { initialDelayMs, maxDelayMs };
+  return { initialDelayMs, maxDelayMs, maxRetries };
 }
 
 /**
