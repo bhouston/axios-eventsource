@@ -10,7 +10,7 @@ import {
 
 describe('reconnect', () => {
   it('uses safe defaults', () => {
-    expect(getReconnectConfig()).toEqual({
+    expect(getReconnectConfig()).toStrictEqual({
       initialDelayMs: DEFAULT_RECONNECT_INITIAL_DELAY_MS,
       maxDelayMs: DEFAULT_RECONNECT_MAX_DELAY_MS,
     });
@@ -42,6 +42,7 @@ describe('reconnect', () => {
   });
 
   it('passes through maxRetries when provided', () => {
+    expect(getReconnectConfig({ maxRetries: 0 }).maxRetries).toBe(0);
     expect(getReconnectConfig({ maxRetries: 5 })).toMatchObject({ maxRetries: 5 });
     expect(getReconnectConfig({ initialDelayMs: 100, maxRetries: 3 })).toMatchObject({
       initialDelayMs: 100,
