@@ -130,6 +130,8 @@ function isSchemaAddEventListenerOptions(
  * Uses Axios for the request so interceptors, auth, and config are reused.
  */
 export class AxiosEventSource extends EventTarget {
+  private readonly _client: AxiosInstance;
+  private readonly _options: AxiosEventSourceOptions;
   readonly withCredentials: boolean;
   private _readyState: AxiosEventSourceReadyState = READY_STATE_CONNECTING;
   private _url: string;
@@ -141,18 +143,16 @@ export class AxiosEventSource extends EventTarget {
   private _onerror: ((event: SseErrorEventPayload) => void) | null = null;
   private _typedListenerWrappers = new Map<string, WeakMap<object, EventListener>>();
 
-  constructor(
-    private readonly _client: AxiosInstance,
-    url: string,
-    private readonly _options: AxiosEventSourceOptions = {},
-  ) {
+  constructor(client: AxiosInstance, url: string, options: AxiosEventSourceOptions = {}) {
     super();
+    this._client = client;
+    this._options = options;
     this._initialUrl = url;
     this._url = url;
     this._origin = getOrigin(url);
-    this.withCredentials = _options.withCredentials ?? false;
-    this._onopen = _options.onopen ?? null;
-    this._onerror = _options.onerror ?? null;
+    this.withCredentials = options.withCredentials ?? false;
+    this._onopen = options.onopen ?? null;
+    this._onerror = options.onerror ?? null;
   }
 
   get readyState(): AxiosEventSourceReadyState {
