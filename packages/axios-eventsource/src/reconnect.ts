@@ -27,6 +27,8 @@ type ReconnectDelays = { readonly initialDelayMs: number; readonly maxDelayMs: n
  * @ensures initial !== undefined || result.initialDelayMs === Math.min(DEFAULT_RECONNECT_INITIAL_DELAY_MS, result.maxDelayMs)
  * @ensures initial !== undefined || maximum === undefined || !(maximum >= 0 && maximum <= MAX_TIMER_MS) || result.maxDelayMs === maximum
  * @ensures initial === undefined || !(initial >= 0 && initial <= MAX_TIMER_MS) || result.initialDelayMs === initial
+ * @ensures maximum === undefined || !(maximum >= 0 && maximum <= MAX_TIMER_MS) || result.maxDelayMs === Math.max(result.initialDelayMs, maximum)
+ * @ensures (maximum !== undefined && !Number.isNaN(maximum)) || result.maxDelayMs === Math.max(result.initialDelayMs, DEFAULT_RECONNECT_MAX_DELAY_MS)
  */
 function reconnectDelays(initial: number | undefined, maximum: number | undefined): ReconnectDelays {
   const requestedMax = timerDelay(maximum, DEFAULT_RECONNECT_MAX_DELAY_MS);
@@ -39,6 +41,8 @@ function reconnectDelays(initial: number | undefined, maximum: number | undefine
  * @ensures result.initialDelayMs >= 0 && result.initialDelayMs <= result.maxDelayMs
  * @ensures result.maxDelayMs <= MAX_TIMER_MS
  * @ensures options === undefined || options.maxRetries === undefined || Object.is(result.maxRetries, options.maxRetries)
+ * @ensures (result.maxRetries === undefined) === (options === undefined || options.maxRetries === undefined)
+ * @ensures options !== undefined || (result.initialDelayMs === DEFAULT_RECONNECT_INITIAL_DELAY_MS && result.maxDelayMs === DEFAULT_RECONNECT_MAX_DELAY_MS)
  */
 export function getReconnectConfig(options?: ReconnectOptions): {
   readonly initialDelayMs: number;
@@ -56,6 +60,7 @@ export function getReconnectConfig(options?: ReconnectOptions): {
  * @ensures result >= currentDelayMs && result <= maxDelayMs
  * @ensures result <= currentDelayMs * 2
  * @ensures result === maxDelayMs || result === currentDelayMs * 2
+ * @ensures result === (currentDelayMs * 2 >= maxDelayMs ? maxDelayMs : currentDelayMs * 2)
  */
 export function getNextDelay(currentDelayMs: number, maxDelayMs: number): number {
   return Math.min(currentDelayMs * 2, maxDelayMs);
