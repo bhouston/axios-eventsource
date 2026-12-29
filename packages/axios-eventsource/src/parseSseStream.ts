@@ -8,6 +8,7 @@ export type ParsedSseEvent = {
 
 export type ParseSseStreamCallbacks = {
   onRetry?: (delayMs: number) => void;
+  onLastEventId?: (id: string) => void;
 };
 
 /**
@@ -31,14 +32,10 @@ export async function* parseSseStream(
 ): AsyncGenerator<ParsedSseEvent> {
   const decoder = new TextDecoder(encoding ?? 'utf-8');
   const queue: ParsedSseEvent[] = [];
-  // lastEventId accumulates across events per the SSE spec: if no id: is present
-  // in an event block, the event inherits the most recently seen id.
   let accumulatedLastEventId = initialLastEventId;
   const parser = createParser({
     onEvent(event: EventSourceMessage) {
-      const parsed = toParsedEvent(event, accumulatedLastEventId);
-      accumulatedLastEventId = parsed.lastEventId;
-      queue.push(parsed);
+      queue.push(toParsedEvent(event, accumulatedLastEventId));
     },
     onRetry(interval) {
       callbacks?.onRetry?.(interval);
@@ -48,6 +45,42 @@ export async function* parseSseStream(
     },
   });
 
+  // Parser v3 only reports blocks with data. Commit the ID on a blank line
+  // even for silent blocks, but never commit an unfinished block at EOF.
+  let pendingId: string | undefined;
+  function feedLine(line: string) {
+    if (line === 'id' || line.startsWith('id:')) {
+      const id = line.slice(line.startsWith('id: ') ? 4 : 3);
+      if (!id.includes('\0')) pendingId = id;
+      return;
+    }
+    if (line === '' && pendingId !== undefined) {
+      accumulatedLastEventId = pendingId;
+      callbacks?.onLastEventId?.(pendingId);
+      pendingId = undefined;
+    }
+    parser.feed(line + '\n');
+  }
+
+  // A CR ends a line immediately. Skip its optional LF even across reads.
+  const fragments: string[] = [];
+  let afterCR = false;
+  function feed(text: string) {
+    if (!text) return;
+    let start = afterCR && text.startsWith('\n') ? 1 : 0;
+    afterCR = text.endsWith('\r');
+    const endings = /\r\n|[\r\n]/g;
+    endings.lastIndex = start;
+    let match;
+    while ((match = endings.exec(text)) !== null) {
+      const tail = text.slice(start, match.index);
+      feedLine(fragments.length ? fragments.join('') + tail : tail);
+      fragments.length = 0;
+      start = endings.lastIndex;
+    }
+    if (start < text.length) fragments.push(text.slice(start));
+  }
+
   const reader = stream.getReader();
   try {
     while (true) {
@@ -55,7 +88,7 @@ export async function* parseSseStream(
       if (done) {
         break;
       }
-      parser.feed(decoder.decode(value, { stream: true }));
+      feed(decoder.decode(value, { stream: true }));
       while (queue.length > 0) {
         const nextEvent = queue.shift();
         if (nextEvent) {
@@ -64,7 +97,7 @@ export async function* parseSseStream(
       }
     }
 
-    parser.feed(decoder.decode());
+    feed(decoder.decode());
     while (queue.length > 0) {
       const nextEvent = queue.shift();
       if (nextEvent) {

@@ -120,6 +120,18 @@ describe('parseSseStream', () => {
     expect(events[2]?.lastEventId).toBe('3');
   });
 
+  it('inherits ID-only blocks across split CRLF, ignoring malformed IDs and resetting on bare id', async () => {
+    const stream = streamFromChunks(['i', 'd: 7\r', '\nid: x\0y\r\n\r', '\ndata: first\r\n\r\nid\r\rdata: second\r\r']);
+    const events = [];
+    for await (const event of parseSseStream(stream, {}, undefined, '42')) {
+      events.push(event);
+    }
+    expect(events).toEqual([
+      { type: 'message', data: 'first', lastEventId: '7' },
+      { type: 'message', data: 'second', lastEventId: '' },
+    ]);
+  });
+
   it('invokes onRetry callback when retry: frame is received', async () => {
     const stream = streamFromLines(['retry: 5000', 'data: after-retry', '', '']);
     const onRetry = vi.fn();
