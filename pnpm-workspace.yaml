@@ -8,8 +8,8 @@ allowBuilds:
 linkWorkspacePackages: true
 
 minimumReleaseAgeExclude:
-  - 'verifyscript@0.0.21'
-  - '@verifyscript/core@0.0.21'
+  - verifyscript
+  - '@verifyscript/*'
   - fastify-file-router
   - yargs-file-commands@2.1.2
 
