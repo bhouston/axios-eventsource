@@ -457,6 +457,32 @@ describe('axiosEventSource', () => {
     }
   });
 
+  it('reconnects with the last completed ID-only block without changing earlier messages', async () => {
+    vi.useFakeTimers();
+    const payloads = ['id: 42\ndata: first\n\nid: 7\n\n', 'id: unfinished\n', 'id:\r\n\r\n'];
+    const request = makeRequestMock(async () => ({
+      status: 200,
+      data: streamFromSsePayload(payloads.shift() ?? 'data: last\n\n'),
+    }));
+    const client = Object.assign(axios.create(), { request });
+    const source = axiosEventSource(client, '/sse', { reconnect: { initialDelayMs: 10 } });
+    const ids: string[] = [];
+    source.addEventListener(
+      'message',
+      sseListener((event) => ids.push(event.lastEventId)),
+    );
+    try {
+      await vi.advanceTimersByTimeAsync(30);
+      expect(ids).toEqual(['42', '']);
+      expect(request.mock.calls[1]?.[0]).toMatchObject({ headers: { 'Last-Event-ID': '7' } });
+      expect(request.mock.calls[2]?.[0]).toMatchObject({ headers: { 'Last-Event-ID': '7' } });
+      expect(request.mock.calls[3]?.[0]).not.toHaveProperty(['headers', 'Last-Event-ID']);
+    } finally {
+      source.close();
+      vi.useRealTimers();
+    }
+  });
+
   it('does not send Last-Event-ID header on first connection', async () => {
     const requestMock = makeRequestMock(async () => ({
       status: 200,

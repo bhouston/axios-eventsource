@@ -357,6 +357,9 @@ export class AxiosEventSource extends EventTarget {
           for await (const parsed of parseSseStream(
             response.data as ReadableStream<Uint8Array>,
             {
+              onLastEventId: (id) => {
+                lastEventId = id;
+              },
               onRetry: (ms) => {
                 baseReconnectDelay = Math.min(ms, reconnect.maxDelayMs);
                 reconnectDelay = baseReconnectDelay;
@@ -368,8 +371,6 @@ export class AxiosEventSource extends EventTarget {
             if (this._isClosed()) {
               return;
             }
-
-            lastEventId = parsed.lastEventId;
 
             const messageEvent = new MessageEvent(parsed.type, {
               data: parsed.data,
