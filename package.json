@@ -5,7 +5,7 @@
   "license": "MIT",
   "type": "module",
   "scripts": {
-    "verify": "vsc --project packages/axios-eventsource",
+    "verify": "vsc",
     "prepare": "husky",
     "build": "pnpm -r build",
     "tsc": "pnpm -r exec tsc --noEmit",
